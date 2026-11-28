@@ -172,7 +172,7 @@ class AdminUsuarioController extends Controller
             if (
                 $usuario->es_administrador
                 && $usuario->activo
-                && $administradoresActivos->count() <= 2
+                && $administradoresActivos->count() <= 1
             ) {
                 return $this->error(
                     'No puedes suspender al último administrador activo.',

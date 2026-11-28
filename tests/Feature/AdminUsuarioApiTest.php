@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\V1\AdminUsuarioController;
 use App\Models\Estado;
 use App\Models\EstadoSolicitud;
-use App\Http\Controllers\Api\V1\AdminUsuarioController;
-use Illuminate\Http\Request;
 use App\Models\Municipio;
 use App\Models\PerfilProfesional;
 use App\Models\SolicitudHabilitacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class AdminUsuarioApiTest extends TestCase
@@ -140,54 +140,55 @@ class AdminUsuarioApiTest extends TestCase
 
     public function test_no_se_puede_suspender_un_administrador_si_quedaria_solo_uno_activo(): void
     {
-    $request = Request::create(
-        "/api/v1/admin/usuarios/{$this->administrador->id_usuario}/suspender",
-        'PATCH'
-    );
+        $request = Request::create(
+            "/api/v1/admin/usuarios/{$this->administrador->id_usuario}/suspender",
+            'PATCH'
+        );
 
-    $request->setUserResolver(fn () => $this->cliente);
+        $request->setUserResolver(fn () => $this->cliente);
 
-    $respuesta = app(AdminUsuarioController::class)->suspender(
-        $request,
-        $this->administrador->id_usuario
-    );
+        $respuesta = app(AdminUsuarioController::class)->suspender(
+            $request,
+            $this->administrador->id_usuario
+        );
 
-    $this->assertSame(403, $respuesta->getStatusCode());
+        $this->assertSame(403, $respuesta->getStatusCode());
 
-    $this->assertSame(
-        'LAST_ADMIN_SUSPENSION_FORBIDDEN',
-        $respuesta->getData(true)['error_code']
-    );
+        $this->assertSame(
+            'LAST_ADMIN_SUSPENSION_FORBIDDEN',
+            $respuesta->getData(true)['error_code']
+        );
 
-    $this->assertDatabaseHas('users', [
-        'id_usuario' => $this->administrador->id_usuario,
-        'activo' => true,
-    ]);
-}
-public function test_se_puede_suspender_un_administrador_si_hay_dos_activos(): void
-{
-    $otroAdministrador = $this->crearUsuario(
-        'otro-admin@test.com',
-        true
-    );
+        $this->assertDatabaseHas('users', [
+            'id_usuario' => $this->administrador->id_usuario,
+            'activo' => true,
+        ]);
+    }
 
-    $this->withToken($this->token($this->administrador))
-        ->patchJson(
-            "/api/v1/admin/usuarios/{$otroAdministrador->id_usuario}/suspender"
-        )
-        ->assertOk()
-        ->assertJsonPath('success', true);
+    public function test_se_puede_suspender_un_administrador_si_hay_dos_activos(): void
+    {
+        $otroAdministrador = $this->crearUsuario(
+            'otro-admin@test.com',
+            true
+        );
 
-    $this->assertDatabaseHas('users', [
-        'id_usuario' => $otroAdministrador->id_usuario,
-        'activo' => false,
-    ]);
+        $this->withToken($this->token($this->administrador))
+            ->patchJson(
+                "/api/v1/admin/usuarios/{$otroAdministrador->id_usuario}/suspender"
+            )
+            ->assertOk()
+            ->assertJsonPath('success', true);
 
-    $this->assertDatabaseHas('users', [
-        'id_usuario' => $this->administrador->id_usuario,
-        'activo' => true,
-    ]);
-}
+        $this->assertDatabaseHas('users', [
+            'id_usuario' => $otroAdministrador->id_usuario,
+            'activo' => false,
+        ]);
+
+        $this->assertDatabaseHas('users', [
+            'id_usuario' => $this->administrador->id_usuario,
+            'activo' => true,
+        ]);
+    }
 
     public function test_administrador_puede_listar_y_filtrar_usuarios(): void
     {
