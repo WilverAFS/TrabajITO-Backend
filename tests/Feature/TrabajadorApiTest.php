@@ -380,16 +380,23 @@ class TrabajadorApiTest extends TestCase
             );
     }
 
-    // 10. Comprobar error 404.
+    // 10. Comprobar error 404 y distinguir no habilitado (F-17).
     public function test_detalle_devuelve_404_para_inexistente_o_inactivo(): void
     {
         $municipio = $this->crearMunicipio();
 
-        $inactivo = $this->crearPerfil(
-            $this->crearUsuario('Inactivo'),
+        $sinHabilitar = $this->crearPerfil(
+            $this->crearUsuario('NoHabilitado'),
             $municipio,
             [],
             false
+        );
+
+        $cuentaInactiva = $this->crearPerfil(
+            $this->crearUsuario('CuentaSuspendida', false),
+            $municipio,
+            [],
+            true
         );
 
         $this->getJson(
@@ -402,8 +409,22 @@ class TrabajadorApiTest extends TestCase
             );
 
         $this->getJson(
-            '/api/v1/trabajadores/' .
-            $inactivo->id_trabajador
+            '/api/v1/trabajadores/'.
+            $sinHabilitar->id_trabajador
+        )
+            ->assertNotFound()
+            ->assertJsonPath(
+                'error_code',
+                'WORKER_NOT_ENABLED'
+            )
+            ->assertJsonPath(
+                'message',
+                'Este trabajador aún no tiene habilitado su perfil profesional.'
+            );
+
+        $this->getJson(
+            '/api/v1/trabajadores/'.
+            $cuentaInactiva->id_trabajador
         )
             ->assertNotFound()
             ->assertJsonPath(
