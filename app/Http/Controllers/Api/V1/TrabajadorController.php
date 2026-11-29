@@ -223,7 +223,31 @@ class TrabajadorController extends Controller
             )
             ->first();
 
-        if (!$perfil) {
+        if (! $perfil) {
+            // F-17: distinguir trabajador inexistente o con cuenta
+            // inactiva de uno con perfil aún no habilitado.
+            $existe = PerfilProfesional::query()
+                ->where(
+                    'perfiles_profesionales.id_trabajador',
+                    $id_trabajador
+                )
+                ->with('usuario:id_usuario,activo')
+                ->first();
+
+            if (
+                $existe
+                && $existe->usuario
+                && $existe->usuario->activo
+                && ! $existe->activo
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Este trabajador aún no tiene habilitado su perfil profesional.',
+                    'error_code' => 'WORKER_NOT_ENABLED',
+                    'errors' => null,
+                ], 404);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Trabajador no encontrado.',
